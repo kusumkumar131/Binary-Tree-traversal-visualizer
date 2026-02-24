@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Tree Traversal Visualizer</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; color: #333; }
+        .controls { margin-bottom: 30px; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; }
+        input { padding: 10px; width: 350px; border: 2px solid #ddd; border-radius: 6px; font-size: 16px; outline: none; }
+        button { padding: 10px 20px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 6px; margin-left: 10px; font-size: 16px; font-weight: 600; }
+        
+        .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 25px; width: 100%; max-width: 1100px; }
+        .chart-box { background: white; border-radius: 12px; padding: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; display: flex; flex-direction: column; }
+        svg { background: #fafafa; border-radius: 8px; width: 100%; height: 280px; }
+        
+        .traversal-info { margin-top: 15px; padding: 12px; background: #f8f9fa; border-radius: 6px; text-align: left; font-family: monospace; font-size: 0.85rem; border-left: 4px solid #007bff; line-height: 1.4; }
+        .traversal-info b { color: #007bff; }
+
+        .node circle { fill: #fff; stroke: #007bff; stroke-width: 2.5px; }
+        .node text { font-size: 13px; font-weight: bold; fill: #222; }
+        .link { fill: none; stroke: #cbd5e0; stroke-width: 2px; }
+        h3 { margin-top: 0; color: #2d3748; border-bottom: 3px solid #007bff; display: inline-block; padding-bottom: 5px; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <h2 style="margin-top:0">Tree Traversal Visualizer</h2>
+        <input type="text" id="arrayInput" value="10, 20, 60, 30, 70, 40, 50">
+        <button onclick="renderAll()">Visualize & Traverse</button>
+    </div>
+
+    <div class="container">
+        <div class="chart-box">
+            <h3>Binary Tree</h3>
+            <svg id="btSvg"></svg>
+            <div class="traversal-info" id="btTraverse"></div>
+        </div>
+        <div class="chart-box">
+            <h3>Binary Search Tree</h3>
+            <svg id="bstSvg"></svg>
+            <div class="traversal-info" id="bstTraverse"></div>
+        </div>
+        <div class="chart-box">
+            <h3>Max Heap</h3>
+            <svg id="maxHeapSvg"></svg>
+            <div class="traversal-info" id="maxHeapTraverse"></div>
+        </div>
+        <div class="chart-box">
+            <h3>Min Heap</h3>
+            <svg id="minHeapSvg"></svg>
+            <div class="traversal-info" id="minHeapTraverse"></div>
+        </div>
+    </div>
+
+<script>
+    // --- Traversal Algorithms ---
+    function getBFS(root) {
+        if (!root) return [];
+        let result = [], queue = [root];
+        while (queue.length > 0) {
+            let node = queue.shift();
+            result.push(node.val);
+            if (node.left) queue.push(node.left);
+            if (node.right) queue.push(node.right);
+        }
+        return result;
+    }
+
+    // Pre-order: Root -> Left -> Right
+    function getPreOrder(node, result = []) {
+        if (!node) return result;
+        result.push(node.val);
+        getPreOrder(node.left, result);
+        getPreOrder(node.right, result);
+        return result;
+    }
+
+    // In-order: Left -> Root -> Right
+    function getInOrder(node, result = []) {
+        if (!node) return result;
+        getInOrder(node.left, result);
+        result.push(node.val);
+        getInOrder(node.right, result);
+        return result;
+    }
+
+    // Post-order: Left -> Right -> Root
+    function getPostOrder(node, result = []) {
+        if (!node) return result;
+        getPostOrder(node.left, result);
+        getPostOrder(node.right, result);
+        result.push(node.val);
+        return result;
+    }
+
+    function updateLabels(id, root) {
+        const bfs = getBFS(root);
+        const pre = getPreOrder(root);
+        const ino = getInOrder(root);
+        const post = getPostOrder(root);
+        
+        document.getElementById(id).innerHTML = `
+            <div><b>BFS:</b> [${bfs.join(', ')}]</div>
+            <div><b>Pre-order:</b> [${pre.join(', ')}]</div>
+            <div><b>In-order:</b> [${ino.join(', ')}]</div>
+            <div><b>Post-order:</b> [${post.join(', ')}]</div>
+        `;
+    }
+
+    // --- Core Logic & Rendering ---
+    function renderAll() {
+        const input = document.getElementById('arrayInput').value;
+        const arr = input.split(',').map(n => parseInt(n.trim())).filter(n => !isNaN(n));
+        
+        const btRoot = buildFromLevelOrder(arr);
+        drawTree("btSvg", btRoot);
+        updateLabels("btTraverse", btRoot);
+
+        const bstRoot = buildBST(arr);
+        drawTree("bstSvg", bstRoot);
+        updateLabels("bstTraverse", bstRoot);
+
+        const maxArr = [...arr];
+        for (let i = Math.floor(maxArr.length/2); i >= 0; i--) heapify(maxArr, maxArr.length, i, true);
+        const maxRoot = buildFromLevelOrder(maxArr);
+        drawTree("maxHeapSvg", maxRoot);
+        updateLabels("maxHeapTraverse", maxRoot);
+
+        const minArr = [...arr];
+        for (let i = Math.floor(minArr.length/2); i >= 0; i--) heapify(minArr, minArr.length, i, false);
+        const minRoot = buildFromLevelOrder(minArr);
+        drawTree("minHeapSvg", minRoot);
+        updateLabels("minHeapTraverse", minRoot);
+    }
+
+    function buildFromLevelOrder(arr) {
+        if (!arr.length) return null;
+        let nodes = arr.map(v => ({val: v, left: null, right: null}));
+        for (let i = 0; i < nodes.length; i++) {
+            let l = 2 * i + 1, r = 2 * i + 2;
+            if (l < nodes.length) nodes[i].left = nodes[l];
+            if (r < nodes.length) nodes[i].right = nodes[r];
+        }
+        return nodes[0];
+    }
+
+    function buildBST(arr) {
+        let root = null;
+        const insert = (node, val) => {
+            if (!node) return {val, left: null, right: null};
+            if (val < node.val) node.left = insert(node.left, val);
+            else node.right = insert(node.right, val);
+            return node;
+        };
+        arr.forEach(v => root = insert(root, v));
+        return root;
+    }
+
+    function heapify(arr, n, i, isMax) {
+        let target = i, l = 2*i+1, r = 2*i+2;
+        if (isMax) {
+            if (l < n && arr[l] > arr[target]) target = l;
+            if (r < n && arr[r] > arr[target]) target = r;
+        } else {
+            if (l < n && arr[l] < arr[target]) target = l;
+            if (r < n && arr[r] < arr[target]) target = r;
+        }
+        if (target !== i) {
+            [arr[i], arr[target]] = [arr[target], arr[i]];
+            heapify(arr, n, target, isMax);
+        }
+    }
+
+    function drawTree(svgId, root) {
+        const svg = document.getElementById(svgId);
+        svg.innerHTML = '';
+        if (!root) return;
+        const nodeRadius = 18, vSpace = 55, width = svg.clientWidth || 450;
+        function getCoords(node, x, y, space) {
+            if (!node) return [];
+            let res = [{node, x, y}];
+            if (node.left) res.push(...getCoords(node.left, x - space, y + vSpace, space / 1.9));
+            if (node.right) res.push(...getCoords(node.right, x + space, y + vSpace, space / 1.9));
+            return res;
+        }
+        const pos = getCoords(root, width / 2, 35, width / 4.5);
+        pos.forEach(p => {
+            if (p.node.left) { const c = pos.find(x => x.node === p.node.left); drawLine(svg, p.x, p.y, c.x, c.y); }
+            if (p.node.right) { const c = pos.find(x => x.node === p.node.right); drawLine(svg, p.x, p.y, c.x, c.y); }
+        });
+        pos.forEach(p => {
+            const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            g.innerHTML = `<circle cx="${p.x}" cy="${p.y}" r="${nodeRadius}" fill="white" stroke="#007bff" stroke-width="2"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="12" font-weight="bold">${p.node.val}</text>`;
+            svg.appendChild(g);
+        });
+    }
+
+    function drawLine(svg, x1, y1, x2, y2) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x1); line.setAttribute("y1", y1); line.setAttribute("x2", x2); line.setAttribute("y2", y2);
+        line.setAttribute("stroke", "#cbd5e0"); line.setAttribute("stroke-width", "2");
+        svg.appendChild(line);
+    }
+
+    window.onload = renderAll;
+</script>
+</body>
+</html>
